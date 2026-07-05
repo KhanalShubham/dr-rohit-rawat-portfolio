@@ -14,22 +14,6 @@ document.querySelectorAll('.mobile-nav a').forEach((link) => {
   });
 });
 
-// Service dropdown keyboard support
-const dropBtn = document.querySelector('.nav__dropbtn');
-const dropdown = document.querySelector('.nav__dropdown');
-if (dropBtn && dropdown) {
-  dropBtn.addEventListener('click', () => {
-    const isOpen = dropdown.classList.toggle('is-open');
-    dropBtn.setAttribute('aria-expanded', String(isOpen));
-  });
-  document.addEventListener('click', (e) => {
-    if (!dropdown.contains(e.target)) {
-      dropdown.classList.remove('is-open');
-      dropBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
-}
-
 // Scroll-reveal
 const revealEls = document.querySelectorAll('.reveal');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,6 +68,48 @@ if (contactForm) {
     button.innerHTML = 'Message Sent ✓';
     contactForm.reset();
     setTimeout(() => { button.innerHTML = originalText; }, 2500);
+  });
+}
+
+// Number counters (count up when scrolled into view)
+const counters = document.querySelectorAll('.counter');
+const reduceMotionCounters = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function animateCounter(el) {
+  const target = parseInt(el.getAttribute('data-target'), 10);
+  const suffix = el.getAttribute('data-suffix') || '';
+  if (reduceMotionCounters) {
+    el.textContent = target + suffix;
+    return;
+  }
+  const duration = 900;
+  const start = performance.now();
+  function tick(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const value = Math.round(progress * target);
+    el.textContent = value + suffix;
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+if ('IntersectionObserver' in window && counters.length) {
+  const counterObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animateCounter(entry.target);
+          counterObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.6 }
+  );
+  counters.forEach((el) => counterObserver.observe(el));
+} else {
+  counters.forEach((el) => {
+    const target = parseInt(el.getAttribute('data-target'), 10);
+    el.textContent = target + (el.getAttribute('data-suffix') || '');
   });
 }
 
